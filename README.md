@@ -76,4 +76,5 @@ The `recordings/` folder is kept out of the repository; the recordings that matt
   (Mercury and Uranus are artist's versions, made for this project).
 - **3D engine**: [three.js](https://threejs.org) (MIT License), a small bundle in `games/solar-system/vendor/`.
 - **World map shapes**: [Natural Earth](https://www.naturalearthdata.com) (public domain).
+- **Frog Hop art** (frog, pond, banks, lily pads, sky, sun, clouds): made with [Recraft](https://www.recraft.ai).
 - **Voices**: recorded with ElevenLabs.
