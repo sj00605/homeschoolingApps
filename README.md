@@ -8,6 +8,7 @@ Every game is a single web page, so it runs in any browser, on a tablet, phone o
 | 🚂 **Alphabet Train** | Letter recognition: capitals, small letters, matching; Hebrew aleph-bet | English, Hebrew |
 | 🪜 **Word Ladder** | Phonics: change one letter to make a new word | English |
 | 🐟 **Feed the Cat** | Adding and taking away, answers 0–10 | English |
+| 🐸 **Frog Hop Math** | Adding and taking away 0–10, with hearts: a wrong answer costs a heart and must be tried again | English |
 | 🚀 **Asteroid Pilot** | Number recognition 0–10 or 0–20; Hebrew counting words | English, Hebrew |
 | 🌍 **World Map** | The seven continents: tap one to hear its name | English |
 | 🪐 **Solar System** | The eight planets: explore in 3D, rocket tour, guess from clues, true sizes and distances | English |

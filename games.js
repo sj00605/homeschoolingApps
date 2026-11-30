@@ -68,5 +68,15 @@ window.GAMES = [
     blurb: "Explore the planets, fly a rocket tour, guess from clues, and see how big and far they really are.",
     skills: "The eight planets: names, order, facts, true sizes and distances",
     languages: ["English"]
+  },
+  {
+    folder: "frog-hop",
+    title: "Frog Hop Math",
+    emoji: "🐸",
+    subject: "Math",
+    color: "#3fbf7f",
+    blurb: "Get it right to hop across the pond. Get it wrong and, splash, try again!",
+    skills: "Addition and subtraction 0 to 10, counting carefully instead of guessing",
+    languages: ["English"]
   }
 ];
