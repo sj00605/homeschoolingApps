@@ -77,4 +77,5 @@ The `recordings/` folder is kept out of the repository; the recordings that matt
 - **3D engine**: [three.js](https://threejs.org) (MIT License), a small bundle in `games/solar-system/vendor/`.
 - **World map shapes**: [Natural Earth](https://www.naturalearthdata.com) (public domain).
 - **Frog Hop art** (frog, pond, banks, lily pads, sky, sun, clouds): made with [Recraft](https://www.recraft.ai).
+- **Chess**: board and cat pieces made with [Recraft](https://www.recraft.ai). Move rules by [chess.js](https://github.com/jhlywa/chess.js) (BSD 2-Clause License), bundled inside the game page.
 - **Voices**: recorded with ElevenLabs.

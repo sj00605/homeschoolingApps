@@ -78,5 +78,15 @@ window.GAMES = [
     blurb: "Get it right to hop across the pond. Get it wrong and, splash, try again!",
     skills: "Addition and subtraction 0 to 10, counting carefully instead of guessing",
     languages: ["English"]
+  },
+  {
+    folder: "chess",
+    title: "Chess",
+    emoji: "♟️",
+    subject: "Thinking",
+    color: "#b8892e",
+    blurb: "Play cat chess against the computer or a friend, with hints, undo, and a tip for every piece.",
+    skills: "How each chess piece moves, planning ahead, check and checkmate",
+    languages: ["English"]
   }
 ];
