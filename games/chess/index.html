@@ -261,6 +261,18 @@ function drawReason(){ if(game.isStalemate()) return "Stalemate: no legal moves,
 
 // ---------- moving ----------
 function myTurn(){ return !over && !busy && (mode==="two" || game.turn()===me); }
+function stuckReason(sq,p){
+  // explain WHY a piece has no legal moves, in kid words
+  const opp=p.color==="w"?"b":"w", kSq=game.findPiece({type:"k",color:p.color})[0];
+  if(p.type==="k") return game.inCheck() ? "Every square he could go to is attacked." : "He's boxed in, or every square next to him is attacked.";
+  const before=new Set(game.attackers(kSq,opp));
+  const g=new Chess(game.fen()); g.remove(sq);
+  const pinners=g.attackers(kSq,opp).filter(a=>!before.has(a));
+  if(pinners.length){ const a=game.get(pinners[0]);
+    return `It's pinned! It is guarding your King from the ${NAME[a.type]} on ${pinners[0]}. If it moved, the King would be in danger.`; }
+  if(game.inCheck()) return "Your King is in check, and this piece can't help save him.";
+  return "It's blocked in by other pieces right now.";
+}
 function tap(sq){
   if(!myTurn()) return;
   const p=game.get(sq);
@@ -268,7 +280,7 @@ function tap(sq){
   if(sel && mv.length){ return mv.length>1||mv[0].promotion ? askPromotion(mv) : doMove(mv[0]); }
   if(p && p.color===game.turn()){
     sel=sq; targets=game.moves({square:sq,verbose:true}); hintSq=[];
-    $("help").innerHTML=`<b>${NAME[p.type]}:</b> ${HOW[p.type]}`+(targets.length?"":" <i>(It can't move right now.)</i>");
+    $("help").innerHTML=`<b>${NAME[p.type]}:</b> ${HOW[p.type]}`+(targets.length?"":` <i>(${stuckReason(sq,p)})</i>`);
     tone([520],.04,"sine",.08);
   } else { sel=null; targets=[]; }
   draw();
