@@ -50,6 +50,13 @@
   .caps .pc{font-size:26px}
   .thinking{display:inline-block;animation:bob 1s infinite}
   @keyframes bob{50%{transform:translateY(-4px)}}
+  /* walking cats layer: sits exactly on the 8x8 grid */
+  .fx{position:absolute;left:7.71%;top:7.71%;width:84.57%;height:84.57%;pointer-events:none;z-index:5}
+  .fxp{position:absolute;width:12.5%;height:12.5%;display:flex;align-items:center;justify-content:center;transform-origin:50% 92%;will-change:transform}
+  .fxp .pimg{transition:none}
+  .fxp.cap{z-index:1} .fxp.mov{z-index:3}
+  .paw{position:absolute;width:4.6%;height:4.6%;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.55));z-index:0;opacity:0;pointer-events:none}
+  .paw svg{width:100%;height:100%;display:block}
   .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(30,25,20,.45);border-radius:14px;z-index:5}
   .pop{background:#fff;border-radius:20px;padding:18px 22px;text-align:center;max-width:88%;box-shadow:0 14px 40px rgba(0,0,0,.3)}
   .pop h2{margin:4px 0 8px;font-size:clamp(24px,4.5vw,34px)}
@@ -63,7 +70,7 @@
 <header><h1>♟️ Chess</h1></header>
 <div class="wrap">
   <div class="boardbox">
-    <div class="board" id="board"></div>
+    <div class="board" id="board"></div><div class="fx" id="fx"></div>
     <div class="overlay" id="overlay"><div class="pop" id="pop"></div></div>
   </div>
   <div class="panel">
@@ -291,14 +298,99 @@ function askPromotion(mv){
   $("overlay").style.display="flex";
   document.querySelectorAll(".promo button").forEach(b=>b.onclick=()=>{ $("overlay").style.display="none"; doMove(mv.find(m=>m.promotion===b.dataset.t)); });
 }
+// ---------- walking cats ----------
+let animId=0;
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PAW='<svg viewBox="0 0 20 20"><g fill="currentColor"><ellipse cx="10" cy="13.5" rx="4.6" ry="3.9"/><circle cx="4.2" cy="8.4" r="2"/><circle cx="8" cy="5.2" r="2.1"/><circle cx="12.2" cy="5.2" r="2.1"/><circle cx="15.9" cy="8.4" r="2"/></g></svg>';
+function disp(sq){ const f=sq.charCodeAt(0)-97, r=+sq[1]-1; return {x:flipped?7-f:f, y:flipped?r:7-r}; }
+function clearFx(){ animId++; $("fx").innerHTML=""; }
+function fxPiece(sq,color,type,cls){
+  const {x,y}=disp(sq), e=document.createElement("div");
+  e.className="fxp "+cls; e.style.left=x*12.5+"%"; e.style.top=y*12.5+"%";
+  e.innerHTML=pieceHTML(color,type); $("fx").appendChild(e); return e;
+}
+function hideOnBoard(sq){ const el=document.querySelector(`.sq[data-sq="${sq}"] .pimg, .sq[data-sq="${sq}"] .pc`); if(el) el.style.visibility="hidden"; return el; }
+function pawPrint(px,py,angle,side,color){   // px,py in squares (centre = .5)
+  const e=document.createElement("div"); e.className="paw"; e.innerHTML=PAW;
+  e.style.color = color==="w" ? "#f0cf72" : "#c08f2c";
+  const ox=Math.cos(angle+Math.PI/2)*.13*side, oy=Math.sin(angle+Math.PI/2)*.13*side;
+  e.style.left=((px+.5+ox)*12.5-2.3)+"%"; e.style.top=((py+.72+oy)*12.5-2.3)+"%";
+  e.style.transform=`rotate(${angle*180/Math.PI+90}deg)`;
+  $("fx").prepend(e);
+  e.animate([{opacity:0},{opacity:1,offset:.12},{opacity:.95,offset:.55},{opacity:0}],{duration:1800,easing:"ease-out"}).onfinish=()=>e.remove();
+}
+// one walking (or leaping) cat; returns its duration in ms
+function walk(el,from,to,type,color,id,onStep){
+  const a=disp(from), b=disp(to), dx=b.x-a.x, dy=b.y-a.y;
+  if(type==="n"){                                 // knights LEAP
+    const T=720, k=(fx,fy,lift,sx,sy,r)=>`translate(${fx*100}%,${(fy-lift)*100}%) rotate(${r}deg) scale(${sx},${sy})`;
+    el.animate([
+      {transform:k(0,0,0,1.08,.9,0)},
+      {transform:k(0,0,0,.95,1.1,0),offset:.12},
+      {transform:k(dx*.5,dy*.5,.9,1.12,1.12,dx>=0?-12:12),offset:.5},
+      {transform:k(dx,dy,0,1.12,.84,0),offset:.86},
+      {transform:k(dx,dy,0,.97,1.04,0),offset:.94},
+      {transform:k(dx,dy,0,1,1,0)}],{duration:T,easing:"ease-in-out",fill:"forwards"});
+    setTimeout(()=>{ if(id===animId){ onStep&&onStep(true); pawPrint(b.x,b.y,Math.atan2(dy,dx),-1,color); pawPrint(b.x,b.y,Math.atan2(dy,dx),1,color);} }, T*.86);
+    return T;
+  }
+  const n=Math.max(Math.abs(dx),Math.abs(dy)), sx=Math.sign(dx), sy=Math.sign(dy), ang=Math.atan2(dy,dx);
+  const step=Math.max(200,Math.min(330,1500/n)), T=step*n, frames=[];
+  const tf=(x,y,lift,r,sq=1)=>`translate(${x*100}%,${(y-lift)*100}%) rotate(${r}deg) scale(${2-sq},${sq})`;
+  for(let i=0;i<n;i++){
+    const side=i%2?-1:1;
+    frames.push({transform:tf(sx*i,sy*i,0,0, i?0.94:1),offset:i/n});                       // planted
+    frames.push({transform:tf(sx*(i+.5),sy*(i+.5),.13,8*side,1.04),offset:(i+.5)/n});      // waddle up + tilt
+    setTimeout(()=>{ if(id!==animId) return; pawPrint(a.x+sx*(i+1),a.y+sy*(i+1),ang,side,color); onStep&&onStep(i===n-1); }, step*(i+1)-20);
+  }
+  frames.push({transform:tf(dx,dy,0,0,.92),offset:1-.0001}); frames.push({transform:tf(dx,dy,0,0,1),offset:1});
+  el.animate(frames,{duration:T+60,easing:"ease-in-out",fill:"forwards"});
+  return T+60;
+}
+function animateMove(res,done){
+  clearFx(); const id=animId;
+  if(REDUCED){ done(); return; }
+  busy=true;
+  const real=[hideOnBoard(res.to)];
+  const mover=fxPiece(res.from,res.color,res.piece,"mov");
+  // captured cat waits on its square, then tumbles off
+  let victim=null, capSq=null;
+  if(res.captured){ capSq = res.flags.includes("e") ? res.to[0]+res.from[1] : res.to;
+    victim=fxPiece(capSq,res.color==="w"?"b":"w",res.captured,"cap"); }
+  let T=walk(mover,res.from,res.to,res.piece,res.color,id,last=>{
+    tone([last?360:300+Math.random()*60],.03,"sine",.035);
+  });
+  if(victim){
+    const hitAt = Math.max(0,T-(res.piece==="n"?160:300)), dir=Math.random()<.5?-1:1;
+    victim.animate([{transform:"none",opacity:1},
+      {transform:`translate(${dir*25}%,-55%) rotate(${dir*200}deg) scale(.9)`,opacity:1,offset:.45},
+      {transform:`translate(${dir*60}%,40%) rotate(${dir*420}deg) scale(.4)`,opacity:0}],
+      {duration:650,delay:hitAt,easing:"cubic-bezier(.3,.6,.5,1)",fill:"forwards"});
+    setTimeout(()=>{ if(id===animId) tone([330,220],.06); }, hitAt);
+  }
+  if(res.flags.includes("k")||res.flags.includes("q")){       // castling: the rook walks too
+    const rk=res.color==="w"?"1":"8", rf=res.flags.includes("k")?["h","f"]:["a","d"];
+    real.push(hideOnBoard(rf[1]+rk));
+    const rook=fxPiece(rf[0]+rk,res.color,"r","mov");
+    T=Math.max(T,walk(rook,rf[0]+rk,rf[1]+rk,"r",res.color,id));
+  }
+  setTimeout(()=>{
+    if(id!==animId) return;
+    real.forEach(e=>e&&(e.style.visibility=""));
+    $("fx").querySelectorAll(".fxp").forEach(e=>e.remove());
+    busy=false; done();
+  }, T+40);
+}
 function doMove(m){
   const res=game.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
   sel=null; targets=[]; hintSq=[];
-  res.captured ? tone([330,220],.06) : tone([440],.05);
-  if(game.inCheck()) setTimeout(()=>tone([880,660],.08,"square",.08),120);
   draw();
-  if(checkOver()) return;
-  if(mode!=="two" && game.turn()!==me) thinkThenMove();
+  animateMove(res,()=>{
+    if(game.inCheck()) tone([880,660],.08,"square",.08);
+    if(REDUCED) res.captured ? tone([330,220],.06) : tone([440],.05);
+    if(checkOver()) return;
+    if(mode!=="two" && game.turn()!==me) thinkThenMove();
+  });
 }
 function thinkThenMove(){
   busy=true; drawStatus();
@@ -322,7 +414,7 @@ function checkOver(){
   return true;
 }
 function newGame(){
-  game=new Chess(); over=false; busy=false; sel=null; targets=[]; hintSq=[]; $("overlay").style.display="none";
+  clearFx(); game=new Chess(); over=false; busy=false; sel=null; targets=[]; hintSq=[]; $("overlay").style.display="none";
   flipped = me==="b";
   $("help").textContent="Tap one of your pieces to see where it can go.";
   draw();
@@ -331,7 +423,7 @@ function newGame(){
 
 // ---------- buttons ----------
 $("newBtn").onclick=newGame;
-$("flipBtn").onclick=()=>{ flipped=!flipped; draw(); };
+$("flipBtn").onclick=()=>{ if($("fx").querySelector(".fxp")) return; flipped=!flipped; draw(); };
 $("undoBtn").onclick=()=>{
   if(busy) return;
   game.undo(); if(mode!=="two" && game.turn()!==me) game.undo();    // take back the computer's reply too
